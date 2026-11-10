@@ -1,0 +1,48 @@
+{
+  "name": "plant-manager",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @plant-manager/api\" \"npm run dev -w @plant-manager/web\"",
+    "worker": "npm run worker -w @plant-manager/api",
+    "build": "npm run build -w @plant-manager/contracts && npm run build -w @plant-manager/api && npm run build -w @plant-manager/web",
+    "check": "npm run build",
+    "migrate": "npm run migrate -w @plant-manager/api",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "demo": "npm run demo -w @plant-manager/api --",
+    "docs:api": "node scripts/generate-openapi.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
+    "format": "prettier --write apps packages scripts tests doccs README.md",
+    "predev": "npm run build -w @plant-manager/contracts",
+    "pretest": "npm run build -w @plant-manager/contracts",
+    "pretest:e2e": "npm run build",
+    "predocs:api": "npm run build -w @plant-manager/contracts"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.56.1",
+    "@types/cookie-parser": "^1.4.9",
+    "@types/express": "^5.0.3",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.10.0",
+    "@types/supertest": "^6.0.3",
+    "concurrently": "^9.2.1",
+    "node": "^24.15.0",
+    "prettier": "^3.9.10",
+    "supertest": "^7.1.4",
+    "tsx": "^4.20.6",
+    "typescript": "~6.0.0",
+    "vitest": "^5.0.5"
+  },
+  "type": "module"
+}

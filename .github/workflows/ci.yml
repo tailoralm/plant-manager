@@ -1,0 +1,38 @@
+name: Verify Plant Manager
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: plant
+          POSTGRES_PASSWORD: plant
+          POSTGRES_DB: plant_manager_test
+        ports: ['5432:5432']
+        options: --health-cmd 'pg_isready -U plant' --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd 'redis-cli ping' --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/setup-env.mjs
+      - run: docker exec ${{ job.services.postgres.id }} createdb -U plant plant_manager_e2e
+      - run: npm run check
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run docs:check
+      - run: docker build -t plant-manager:ci .
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failure-artifacts
+          path: test-results

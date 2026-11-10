@@ -1,0 +1,7 @@
+node_modules
+**/dist
+.angular
+pages.md
+plan.md
+package-lock.json
+test-results

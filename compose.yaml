@@ -1,0 +1,87 @@
+name: plant-manager
+x-runtime: &runtime
+  build: .
+  image: plant-manager:local
+  env_file: .env
+  environment: &environment
+    DATABASE_URL: postgresql://plant:${POSTGRES_PASSWORD:-plant}@db:5432/plant_manager
+    REDIS_URL: redis://redis:6379
+    STORAGE_DIR: /app/storage
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+  volumes:
+    - uploads:/app/storage
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: plant
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plant}
+      POSTGRES_DB: plant_manager
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U plant -d plant_manager]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    <<: *runtime
+    command: [node, apps/api/dist/db/migrate.js]
+    restart: 'no'
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    <<: *runtime
+    ports:
+      - '${APP_PORT:-8080}:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    <<: *runtime
+    command: [node, apps/api/dist/worker.js]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "const fs=require('fs');try{process.exit(Date.now()-Number(fs.readFileSync('/tmp/plant-manager-heartbeat'))<90000?0:1)}catch{process.exit(1)}",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+volumes:
+  database:
+  uploads:
+  queue:

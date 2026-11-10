@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/dist
+.angular
+.env
+.git
+.agents
+.aws
+.codex
+storage
+backups
+test-results
+playwright-report

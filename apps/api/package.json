@@ -1,0 +1,29 @@
+{
+  "name": "@plant-manager/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "worker": "tsx src/worker.ts",
+    "build": "tsc -p tsconfig.json",
+    "migrate": "tsx src/db/migrate.ts",
+    "demo": "tsx src/cli.ts demo"
+  },
+  "dependencies": {
+    "@plant-manager/contracts": "*",
+    "bullmq": "^5.63.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "knex": "^3.1.0",
+    "multer": "^2.0.2",
+    "pg": "^8.16.3",
+    "pino": "^10.1.0",
+    "sharp": "^0.35.5",
+    "zod": "^4.1.12"
+  }
+}
